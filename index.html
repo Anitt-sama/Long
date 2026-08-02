@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ജീവിത പാത - Visual Decision Adventure</title>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #1e1e2f, #12121e);
+            --card-bg: rgba(255, 255, 255, 0.07);
+            --text-color: #ffffff;
+            --accent-color: #4ade80;
+            --accent-gradient: linear-gradient(135deg, #6ee7b7, #3b82f6);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif, 'Meera', 'Gayathri';
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            color: var(--text-color);
+            min-height: 100vh;
+            min-height: 100dvh; /* Prevents mobile dynamic toolbar cutting off the card */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+            overflow-y: auto; /* Allows natural scrolling on short phone screens */
+            perspective: 1000px;
+            padding: 15px 0;
+        }
+
+        #game-container {
+            width: 90%;
+            max-width: 600px;
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 40px 30px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            transition: opacity 0.4s ease, transform 0.4s ease;
+            transform: translateZ(0);
+            position: relative;
+        }
+
+        /* Animations */
+        .fade-out {
+            opacity: 0;
+            transform: scale(0.97) translateY(-10px);
+        }
+
+        .fade-in {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+            animation: slideIn 0.4s forwards;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Scene Elements */
+        .visual-element {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            animation: float 3s ease-in-out infinite;
+            display: inline-block;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 30px;
+            line-height: 1.5;
+            font-weight: 600;
+        }
+
+        /* Buttons / Paths */
+        .choices-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            position: relative;
+            z-index: 10; /* Ensures click targeting isn't broken */
+            width: 100%;
+        }
+
+        .choice-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 18px 25px;
+            color: var(--text-color);
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            transition: all 0.25s ease;
+            text-align: left;
+            position: relative;
+            overflow: hidden;
+            width: 100%;
+            display: block;
+        }
+
+        .choice-btn:hover, .choice-btn:active {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: var(--accent-color);
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(74, 222, 128, 0.1);
+        }
+
+        .choice-btn::before {
+            content: '➔';
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%) translateX(-10px);
+            opacity: 0;
+            transition: all 0.25s ease;
+        }
+
+        .choice-btn:hover::before {
+            opacity: 1;
+            transform: translateY(-50%) translateX(0);
+        }
+
+        /* Final Stage Specifics */
+        .final-stage {
+            background: var(--accent-gradient) !important;
+            -webkit-background-clip: text !important;
+            -webkit-text-fill-color: transparent !important;
+            font-size: 2.8rem !important;
+            font-weight: 800;
+            animation: pulse 2s infinite, glow 3s infinite alternate;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 10px rgba(74, 222, 128, 0.2); }
+            to { text-shadow: 0 0 30px rgba(59, 130, 246, 0.6); }
+        }
+
+        .restart-btn {
+            margin-top: 30px;
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: opacity 0.3s, transform 0.2s;
+            align-self: center;
+        }
+        .restart-btn:hover { 
+            opacity: 0.9; 
+            transform: scale(1.05);
+        }
+/* =================================================================
+           Mobile Screen Optimization
+           ================================================================ */
+        @media (max-width: 600px) {
+            #game-container {
+                width: 92%;
+                padding: 24px 16px;
+                border-radius: 16px;
+                max-height: 90dvh;
+                overflow-y: auto; /* Enables inner scroll if content grows */
+            }
+
+            .visual-element {
+                font-size: 3rem;
+                margin-bottom: 12px;
+            }
+
+            h1 {
+                font-size: 1.25rem;
+                margin-bottom: 20px;
+                line-height: 1.4;
+            }
+
+            .choices-container {
+                gap: 10px;
+            }
+
+            .choice-btn {
+                padding: 12px 16px;
+                font-size: 0.95rem;
+                border-radius: 10px;
+            }
+
+            .choice-btn::before {
+                right: 10px;
+            }
+
+            .final-stage {
+                font-size: 1.8rem !important; /* Prevents text overflow on small phones */
+            }
+
+            .restart-btn {
+                margin-top: 20px;
+                padding: 10px 24px;
+                font-size: 0.95rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container" class="fade-in">
+        <div class="visual-element" id="visual">🚶‍♂️</div>
+        <h1 id="situation-text">ജീവിതത്തിന്റെ ഒരു പുതിയ പാതയിലേക്ക് സ്വാഗതം. നിങ്ങളുടെ യാത്ര എവിടെ തുടങ്ങണം?</h1>
+        <div class="choices-container" id="choices"></div>
+    </div>
+
+<script>
+    // Audio synthesis context
+    let audioCtx = null;
+
+    function initAudio() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+    }
+
+    function playSound(type) {
+        initAudio();
+        if (!audioCtx) return;
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'click') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.1);
+            gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.1);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.1);
+        } else if (type === 'final') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(261.63, audioCtx.currentTime); 
+            osc.frequency.setValueAtTime(329.63, audioCtx.currentTime + 0.15); 
+            osc.frequency.setValueAtTime(392.00, audioCtx.currentTime + 0.3); 
+            osc.frequency.setValueAtTime(523.25, audioCtx.currentTime + 0.45); 
+            gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 1.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 1.2);
+        }
+    }
+
+    const story = {
+        start: {
+            text: "ജീവിതത്തിന്റെ ഒരു പുതിയ പാതയിലേക്ക് സ്വാഗതം. നിങ്ങളുടെ യാത്ര എവിടെ തുടങ്ങണം?",
+            visual: "🚶‍♂️",
+            choices: [
+                { text: "വിജയവും പ്രശസ്തിയും തേടിയുള്ള യാത്ര", target: "success_path" },
+                { text: "പ്രതിസന്ധികളും ഏകാന്തതയും നിറഞ്ഞ വഴി", target: "struggle_path" }
+            ]
+        },
+        success_path: {
+            text: "നിങ്ങൾ കഠിനാധ്വാനം ചെയ്തു, പ്രശസ്തിയുടെ കൊടുമുടിയിലെത്തി. പക്ഷേ ഉള്ളിൽ എന്തോ ഒരു ശൂന്യത അനുഭവപ്പെടുന്നു...",
+            visual: "🏆",
+            choices: [
+                { text: "ആ ശൂന്യത മാറ്റാൻ ആഡംബരങ്ങളിൽ സന്തോഷം കണ്ടെത്താൻ ശ്രമിക്കുന്നു", target: "luxury_path" },
+                { text: "സത്യമായ സമാധാനത്തിനായി ഒരു അന്വേഷണം ആരംഭിക്കുന്നു", target: "seeking_truth" }
+            ]
+        },
+        struggle_path: {
+            text: "ജീവിതത്തിലെ പരാജയങ്ങളും ഭാരങ്ങളും നിങ്ങളെ തളർത്തുന്നു. മുന്നോട്ട് പോകാൻ വഴിയില്ലാതെ നിങ്ങൾ നിൽക്കുന്നു...",
+            visual: "🌧️",
+            choices: [
+                { text: "എല്ലാം ഉപേക്ഷിച്ച് നിരാശയിലേക്ക് വീണുപോകുന്നു", target: "despair_path" },
+                { text: "ആശ്വാസത്തിന്റെ ഒരു നേരിയ വെളിച്ചത്തിനായി പ്രാർത്ഥിക്കുന്നു", target: "seeking_truth" }
+            ]
+        },
+        luxury_path: {
+            text: "ലോകത്തിലെ എല്ലാ സന്തോഷങ്ങളും നേടിയിട്ടും മനസ്സിന് മാത്രം ശാന്തി ലഭിക്കുന്നില്ല. ഒടുവിൽ ഒരു മാറ്റം നിങ്ങൾ ആഗ്രഹിക്കുന്നു...",
+            visual: "💎",
+            choices: [
+                { text: "യഥാർത്ഥ സ്നേഹവും വഴികാട്ടിയും തേടി ഇറങ്ങുന്നു", target: "seeking_truth" }
+            ]
+        },
+        despair_path: {
+            text: "ഇരുണ്ട നിമിഷങ്ങളിൽപ്പോലും നിങ്ങളെ കൈവിടാത്ത ഒരു സ്നേഹത്തിന്റെ ശബ്ദം ദൂരെ നിന്ന് കേൾക്കുന്നു...",
+            visual: "🕯️",
+            choices: [
+                { text: "ആ ശബ്ദത്തിന് നേരെ കൈകൾ നീട്ടുന്നു", target: "seeking_truth" }
+            ]
+        },
+        seeking_truth: {
+            text: "അന്വേഷണങ്ങൾ ഒടുവിൽ നിങ്ങളെ ഒരു നിത്യമായ സത്യത്തിന്റെ മുന്നിൽ എത്തിച്ചിരിക്കുന്നു. ആ സ്നേഹം നിങ്ങളെ സ്വാഗതം ചെയ്യുന്നു...",
+            visual: "✨",
+            choices: [
+                { text: "ആ പുതിയ വെളിച്ചത്തിലേക്ക് പൂർണ്ണമായി സമർപ്പിക്കുക", target: "final" }
+            ]
+        },
+        final: {
+            text: "ക്രിസ്തുവിൽ പുതിയ ജീവിതം",
+            visual: "👑",
+            choices: []
+        }
+    };
+
+    function renderScene(sceneKey) {
+        const container = document.getElementById('game-container');
+        const situationText = document.getElementById('situation-text');
+        const visual = document.getElementById('visual');
+        const choicesContainer = document.getElementById('choices');
+
+        // Clean removal and clean setup
+        container.classList.remove('fade-in');
+        container.classList.add('fade-out');
+
+        setTimeout(() => {
+            const scene = story[sceneKey];
+            
+            visual.innerHTML = scene.visual;
+            situationText.innerHTML = scene.text;
+            choicesContainer.innerHTML = '';
+
+            if (sceneKey === 'final') {
+                situationText.classList.add('final-stage');
+                playSound('final');
+                
+                const restartBtn = document.createElement('button');
+                restartBtn.className = 'restart-btn';
+                restartBtn.innerText = "വീണ്ടും ആരംഭിക്കുക";
+                restartBtn.onclick = (e) => {
+                    e.preventDefault();
+                    situationText.classList.remove('final-stage');
+                    renderScene('start');
+                };
+                choicesContainer.appendChild(restartBtn);
+            } else {
+                if (sceneKey !== 'start') {
+                    playSound('click');
+                }
+                
+                scene.choices.forEach(choice => {
+                    const button = document.createElement('button');
+                    button.className = 'choice-btn';
+                    button.innerText = choice.text;
+                    button.onclick = (e) => {
+                        e.preventDefault(); // Prevents touch event lag/deadlocks
+                        renderScene(choice.target);
+                    };
+                    choicesContainer.appendChild(button);
+                });
+            }
+
+            container.classList.remove('fade-out');
+            container.classList.add('fade-in');
+
+        }, 350); // Balanced transition speed
+    }
+
+    // Initialize game
+    renderScene('start');
+</script>
+
+</body>
+</html>
